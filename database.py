@@ -1,9 +1,15 @@
-from datetime import datetime
-from pymongo import MongoClient
 import hashlib
-from bson import ObjectId
+from datetime import datetime
 
-Mongo_url = "mongodb+srv://atikuzzamanemon4_db_user:Atik.zaman.99@cluster0.nwgr32l.mongodb.net/"
+# from bson import ObjectId
+from passlib.context import CryptContext
+from pymongo import MongoClient
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+Mongo_url = (
+    "mongodb+srv://atikuzzamanemon4_db_user:Atik.zaman.99@cluster0.nwgr32l.mongodb.net/"
+)
 client = MongoClient(Mongo_url)
 
 # Create/Access the database
@@ -13,14 +19,16 @@ db = client["hrms_db"]
 # --- Employee Operations ---
 def add_employee(first_name, last_name, email, department, salary, role="employee"):
     joining_date_str = datetime.now().strftime("%Y-%m-%d")
-    initial_password_hash = hashlib.sha256(joining_date_str.encode()).hexdigest()
-    
+
+    # SHA-256 এর বদলে bcrypt ব্যবহার করা হলো যাতে app.py এর সাথে ম্যাচ করে
+    initial_password_hash = pwd_context.hash(joining_date_str)
+
     employee_doc = {
         "first_name": first_name,
         "last_name": last_name,
         "email": email,
         "department": department,
-        "base_salary": float(salary),  # Stored base salary for automated calculations
+        "base_salary": float(salary),
         "joining_date": joining_date_str,
         "password": initial_password_hash,
         "role": role,
@@ -31,7 +39,9 @@ def add_employee(first_name, last_name, email, department, salary, role="employe
 
 
 def get_all_employees():
-    return list(db.employees.find({}, {"_id": 0}))  # Hide MongoDB's default _id for general lists
+    return list(
+        db.employees.find({}, {"_id": 0})
+    )  # Hide MongoDB's default _id for general lists
 
 
 # --- Attendance Operations ---
@@ -39,17 +49,19 @@ def mark_attendance(db_instance, email):
     """Marks attendance for today with date and check-in time."""
     now = datetime.now()
     today = now.strftime("%Y-%m-%d")
-    
+
     # Check if already clocked in today
     existing = db_instance.attendance.find_one({"email": email, "date": today})
     if not existing:
-        db_instance.attendance.insert_one({
-            "email": email,
-            "date": today,
-            "time": now.strftime("%H:%M:%S"),
-            "status": "Present",
-            "timestamp": now
-        })
+        db_instance.attendance.insert_one(
+            {
+                "email": email,
+                "date": today,
+                "time": now.strftime("%H:%M:%S"),
+                "status": "Present",
+                "timestamp": now,
+            }
+        )
         print(f"⏰ Attendance marked for {email} on {today}")
         return True
     return False
@@ -93,10 +105,16 @@ def update_leave_status(email, start_date, new_status):
 # --- Payroll & Salary Operations ---
 def get_employee_attendance_count(email: str):
     """Counts how many times the employee has checked in / marked present."""
-    return db.attendance.count_documents({
-        "email": email, 
-        "$or": [{"action": "Clock In"}, {"action": "Present"}, {"status": "Present"}]
-    })
+    return db.attendance.count_documents(
+        {
+            "email": email,
+            "$or": [
+                {"action": "Clock In"},
+                {"action": "Present"},
+                {"status": "Present"},
+            ],
+        }
+    )
 
 
 def calculate_salary_by_attendance(email: str, month_year: str):
@@ -109,10 +127,10 @@ def calculate_salary_by_attendance(email: str, month_year: str):
     # Safely get base_salary or fallback to 0, ensuring it's treated as a float
     base_salary = float(employee.get("base_salary", employee.get("salary", 0)))
     total_attendance = get_employee_attendance_count(email)
-    
+
     # Automated calculation: Base Salary * Total Attendance Days
     total_salary = base_salary * total_attendance
-    
+
     payroll_doc = {
         "email": email,
         "month_year": month_year,
@@ -120,15 +138,15 @@ def calculate_salary_by_attendance(email: str, month_year: str):
         "total_attendance": total_attendance,
         "total_salary": total_salary,
         "payment_status": "Calculated",
-        "generated_on": datetime.now().strftime("%Y-%m-%d")
+        "generated_on": datetime.now().strftime("%Y-%m-%d"),
     }
-    
+
     db.payroll.update_one(
-        {"email": email, "month_year": month_year},
-        {"$set": payroll_doc},
-        upsert=True
+        {"email": email, "month_year": month_year}, {"$set": payroll_doc}, upsert=True
     )
-    print(f"💰 Calculated salary for {email}: {total_attendance} days × Base ${base_salary} = ${total_salary}")
+    print(
+        f"💰 Calculated salary for {email}: {total_attendance} days × Base ${base_salary} = ${total_salary}"
+    )
     return total_salary
 
 
@@ -138,9 +156,10 @@ def insert_notice(db_instance, title, filename, file_path):
         "title": title,
         "filename": filename,
         "file_path": file_path,
-        "uploaded_at": datetime.now().strftime("%Y-%m-%d %H:%M")
+        "uploaded_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
     return db_instance.notices.insert_one(notice_doc)
+
 
 def get_all_notices(db_instance):
     return list(db_instance.notices.find().sort("uploaded_at", -1))
@@ -158,7 +177,7 @@ def verify_login(email, password):
             return {
                 "status": "success",
                 "role": user.get("role", "employee"),
-                "name": f"{user.get('first_name', '')} {user.get('last_name', '')}"
+                "name": f"{user.get('first_name', '')} {user.get('last_name', '')}",
             }
     return {"status": "fail", "message": "Invalid email or password"}
 
