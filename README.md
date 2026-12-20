@@ -1,11 +1,23 @@
-****Project live link: https://human-resource-management-system-7mxg.onrender.com****
-***How to use or get in the app-***
-First of all sign in with-
-  atik@company.com
-  2026-11-05 (Use as password)
-After signing in you will enter into the admin portal. 
+# Human Resource Management System (HRMS)
 
-<img width="1134" height="567" alt="admin dashboard" src="https://github.com/user-attachments/assets/4e0ada7b-3ac8-4a37-a6ec-f4fcf2979c89" />
-Complete all the information and then you can also access to the employee portal. To access the employee portal use your email and the date that you added the employee in YY-MM-DD format as password.
+## Project Overview
 
+The Human Resource Management System (HRMS) is a web-based application designed to simplify and organize human resource management activities. It provides separate access for administrators and employees.
 
+## Main Features
+
+- **Admin Portal:** Provides administrators with access to HR management functions and dashboard information.
+- **Employee Portal:** Allows employees to access their available services and information.
+- **Dashboard:** Provides an overview of the system through a centralized interface.
+- **Web-Based Access:** Users can access the application through a web browser.
+
+## Application Access
+
+Visit the deployed application:
+
+[Open HRMS Application](https://human-resource-management-system-7mxg.onrender.com)
+Use the login credentials provided by the project team to access the appropriate portal.
+
+## Project Contribution
+
+This project was developed as part of the Software Engineering course at Chungbuk National University.
